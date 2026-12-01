@@ -33,6 +33,7 @@ services:
       - ../lib/drupal-modules:/opt/drupal/web/modules/custom:bind
       - ../lib/tmp:/opt/drupal/tmp:bind
       - ../lib/config:/opt/drupal/config:bind
+      - ../../crm-eic_private_files:/opt/drupal/private_files:bind
     depends_on:
       mysql:
         condition: service_healthy
