@@ -282,7 +282,7 @@ return [
       'values' => [
         'option_group_id.name' => 'case_status',
         'label' => 'Reprioritising',
-        'value' => '15',
+        'value' => '16',
         'name' => 'Reprioritising',
         'grouping' => 'Opened',
         'weight' => 13,
@@ -304,7 +304,7 @@ return [
       'values' => [
         'option_group_id.name' => 'case_status',
         'label' => 'On hold',
-        'value' => '16',
+        'value' => '17',
         'name' => 'On_hold',
         'grouping' => 'Opened',
         'weight' => 14,        
