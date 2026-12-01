@@ -37,19 +37,46 @@ final class EmailProcessorSubscriber extends AutoSubscriber {
       return;
     }
 
+    $individualContactId = (int) $individualContactId;
+
     $domain = $this->getPrimaryEmailAddressDomain((int) $individualContactId);
     if (NULL === $domain) {
       return;
     }
 
     $organizationContactId = $this->getOrganizationId($domain);
-    if (NULL !== $organizationContactId) {
-      Relationship::create(FALSE)
-        ->addValue('contact_id_a', $individualContactId)
-        ->addValue('contact_id_b', $organizationContactId)
-        ->addValue('relationship_type_id:name', 'Employee of')
+    if (NULL === $organizationContactId) {
+      return;
+    }
+
+    if (!$this->existsRelationship($individualContactId, $organizationContactId)) {
+      // We use save instead of create just in case there's already an inactive EIC_AutoLinked_To relationship.
+      Relationship::save(FALSE)
+        ->setRecords([
+          [
+            'contact_id_a' => $individualContactId,
+            'contact_id_b' => $organizationContactId,
+            'relationship_type_id:name' => 'EIC_AutoLinked_To',
+            'is_active' => TRUE,
+            'end_date' => NULL,
+          ],
+        ])
+        ->setMatch(['contact_id_a', 'contact_id_b', 'relationship_type_id'])
         ->execute();
     }
+  }
+
+  private function existsRelationship(int $individualContactId, int $organizationContactId): bool {
+    return NULL !== Relationship::get(FALSE)
+        ->addSelect('id')
+        ->addClause('OR', [
+          ['AND', [['contact_id_a', '=', $individualContactId], ['contact_id_b', '=', $organizationContactId]]],
+          ['AND', [['contact_id_a', '=', $organizationContactId], ['contact_id_b', '=', $individualContactId]]],
+        ])
+        ->addWhere('is_active', '=', TRUE)
+        ->setLimit(1)
+        ->execute()
+        ->first();
   }
 
   /**

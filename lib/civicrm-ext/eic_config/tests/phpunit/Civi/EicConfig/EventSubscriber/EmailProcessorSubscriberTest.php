@@ -56,7 +56,87 @@ final class EmailProcessorSubscriberTest extends AbstractEicConfigHeadlessTestCa
       ->selectRowCount()
       ->addWhere('contact_id_a', '=', $individual['id'])
       ->addWhere('contact_id_b', '=', $organization['id'])
-      ->addWhere('relationship_type_id:name', '=', 'Employee of')
+      ->addWhere('relationship_type_id:name', '=', 'EIC_AutoLinked_To')
+      ->execute()
+      ->countMatched()
+    );
+  }
+
+  public function testOnEmailProcessor_ExistingRelationship(): void {
+    $individual = Contact::create(FALSE)
+      ->setValues([
+        'contact_type' => 'Individual',
+        'first_name' => 'Foo',
+        'last_name' => 'Bar',
+        'email_primary.email' => 'foo@bar.org',
+      ])
+      ->execute()
+      ->single();
+
+    $organization = Contact::create(FALSE)
+      ->setValues([
+        'contact_type' => 'Organization',
+        'organization_name' => 'Bar Org',
+        'email_primary.email' => 'info@bar.org',
+      ])
+      ->execute()
+      ->single();
+
+    Relationship::create(FALSE)
+      ->addValue('contact_id_a', $individual['id'])
+      ->addValue('contact_id_b', $organization['id'])
+      ->addValue('relationship_type_id:name', 'Employee of')
+      ->execute();
+
+    $this->subscriber->onEmailProcessor('activity', ['source_contact_id' => $individual['id']], new \ezcMail(), []);
+
+    // No relationship should be created, if there's already some relationship.
+    static::assertSame(0, Relationship::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('contact_id_a', '=', $individual['id'])
+      ->addWhere('contact_id_b', '=', $organization['id'])
+      ->addWhere('relationship_type_id:name', '=', 'EIC_AutoLinked_To')
+      ->execute()
+      ->countMatched()
+    );
+  }
+
+  public function testOnEmailProcessor_ActivatesInactiveRelationship(): void {
+    $individual = Contact::create(FALSE)
+      ->setValues([
+        'contact_type' => 'Individual',
+        'first_name' => 'Foo',
+        'last_name' => 'Bar',
+        'email_primary.email' => 'foo@bar.org',
+      ])
+      ->execute()
+      ->single();
+
+    $organization = Contact::create(FALSE)
+      ->setValues([
+        'contact_type' => 'Organization',
+        'organization_name' => 'Bar Org',
+        'email_primary.email' => 'info@bar.org',
+      ])
+      ->execute()
+      ->single();
+
+    Relationship::create(FALSE)
+      ->addValue('contact_id_a', $individual['id'])
+      ->addValue('contact_id_b', $organization['id'])
+      ->addValue('relationship_type_id:name', 'EIC_AutoLinked_To')
+      ->addValue('is_active', FALSE)
+      ->execute();
+
+    $this->subscriber->onEmailProcessor('activity', ['source_contact_id' => $individual['id']], new \ezcMail(), []);
+
+    // Inactive relationship should be activated.
+    static::assertSame(1, Relationship::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('contact_id_a', '=', $individual['id'])
+      ->addWhere('contact_id_b', '=', $organization['id'])
+      ->addWhere('relationship_type_id:name', '=', 'EIC_AutoLinked_To')
+      ->addWhere('is_active', '=', TRUE)
       ->execute()
       ->countMatched()
     );
@@ -122,6 +202,7 @@ final class EmailProcessorSubscriberTest extends AbstractEicConfigHeadlessTestCa
 
     $this->subscriber->onEmailProcessor('activity', ['source_contact_id' => $individual['id']], new \ezcMail(), []);
 
+    // No relationship should be created, if there's more than one matching organization.
     static::assertSame(0, Relationship::get(FALSE)
       ->selectRowCount()
       ->execute()
