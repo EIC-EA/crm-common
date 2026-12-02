@@ -76,7 +76,8 @@ function eic_calculated_fields_civicrm_custom($op, $groupID, $entityID, &$params
   }
   $running = TRUE;
   try {
-    ReadinessScore::recalculateForContact((int) $entityID);
+    $score = ReadinessScore::recalculateForContact((int) $entityID);
+    VentureMatch::updateCaseSatus($entityID, $score);
   }
   catch (\Throwable $e) {
     \Civi::log()->error('eic_calculated_fields: readiness score recalculation failed for contact {cid}: {msg}', [
