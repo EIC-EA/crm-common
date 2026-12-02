@@ -30,10 +30,20 @@
  */
 global $civicrm_root, $civicrm_setting, $civicrm_paths;
 
+// DEV-only anonymized database switch: when the "anonimzed_dev=1" cookie is
+// present AND ANON_DATABASE_HOST is configured, use the anonymized DB host.
+// Only the host changes; user/password/port/name stay the same. Kept in sync
+// with sites/default/settings.php. Cookies are spoofable, so the ANON_DATABASE_HOST
+// guard makes this a no-op wherever that var is unset (e.g. production).
+$db_host = (isset($_COOKIE['anonimzed_dev']) && $_COOKIE['anonimzed_dev'] === '1'
+  && getenv('ANON_DRUPAL_DATABASE_HOST') !== FALSE)
+  ? getenv('ANON_DRUPAL_DATABASE_HOST')
+  : getenv('DRUPAL_DATABASE_HOST');
+
 if ( getenv('MYSQL_NO_SSL') == false )
-  define('CIVICRM_UF_DSN', 'mysql://'.getenv('DRUPAL_DATABASE_USERNAME').':'.getenv('DRUPAL_DATABASE_PASSWORD').'@'.getenv('DRUPAL_DATABASE_HOST').':'.getenv('DRUPAL_DATABASE_PORT').'/'.getenv('DRUPAL_DATABASE_NAME').'?new_link=true&ca=%2Fopt%2Fdrupal%2Fssl%2Fmysql-ca.pem');
+  define('CIVICRM_UF_DSN', 'mysql://'.getenv('DRUPAL_DATABASE_USERNAME').':'.getenv('DRUPAL_DATABASE_PASSWORD').'@'.$db_host.':'.getenv('DRUPAL_DATABASE_PORT').'/'.getenv('DRUPAL_DATABASE_NAME').'?new_link=true&ca=%2Fopt%2Fdrupal%2Fssl%2Fmysql-ca.pem');
 else
-  define('CIVICRM_UF_DSN', 'mysql://'.getenv('DRUPAL_DATABASE_USERNAME').':'.getenv('DRUPAL_DATABASE_PASSWORD').'@'.getenv('DRUPAL_DATABASE_HOST').':'.getenv('DRUPAL_DATABASE_PORT').'/'.getenv('DRUPAL_DATABASE_NAME').'?new_link=true');
+  define('CIVICRM_UF_DSN', 'mysql://'.getenv('DRUPAL_DATABASE_USERNAME').':'.getenv('DRUPAL_DATABASE_PASSWORD').'@'.$db_host.':'.getenv('DRUPAL_DATABASE_PORT').'/'.getenv('DRUPAL_DATABASE_NAME').'?new_link=true');
 
 define('CIVICRM_DSN', CIVICRM_UF_DSN);
 define('CIVICRM_UF_BASEURL', getenv('CIVICRM_UF_BASEURL'));
@@ -198,9 +208,9 @@ if (!defined('CIVICRM_TEMPLATE_COMPILEDIR')) {
  * https://lab.civicrm.org/dev/core/issues/1073
  *
  */
-//if (!defined('CIVICRM_TEMPLATE_COMPILE_CHECK')) {
-//  define('CIVICRM_TEMPLATE_COMPILE_CHECK', FALSE);
-//}
+if (!defined('CIVICRM_TEMPLATE_COMPILE_CHECK')) {
+  define('CIVICRM_TEMPLATE_COMPILE_CHECK', FALSE);
+}
 
 /**
  * Smarty escape on output.
@@ -441,6 +451,15 @@ if (!defined('CIVICRM_DOMAIN_ID')) {
  * To not use any caching (not recommended), use a value of 'NoCache'
  *
  */
+
+if (getenv('REDIS_HOST'))
+{
+  define('CIVICRM_DB_CACHE_CLASS', 'Redis');
+  define('CIVICRM_DB_CACHE_HOST', getenv('REDIS_HOST'));
+  define('CIVICRM_DB_CACHE_PORT', getenv('REDIS_PORT') ?: 6379);
+  define('CIVICRM_DB_CACHE_PREFIX', 'civicrm');
+}
+
 if (!defined('CIVICRM_DB_CACHE_CLASS')) {
   define('CIVICRM_DB_CACHE_CLASS', 'ArrayCache');
 }
@@ -689,3 +708,10 @@ $civicrm_setting['domain']['ses_sdk_auth'] = '1';
 
 // Set eic_eu_survey_form_processor to update settings when it exists
 $civicrm_setting['domain']['eic_eu_survey_settings_import_mode'] = true;
+$civicrm_setting['domain']['eic_eu_survey_form_processor_import_mode'] = true;
+
+// Lower import batch size in order to be below 30 seconds
+$civicrm_setting['domain']['import_batch_size'] = 10;
+
+// Send CiviCRM logs to the CMS (Drupal) log
+$civicrm_setting['domain']['userFrameworkLogging'] = 1;

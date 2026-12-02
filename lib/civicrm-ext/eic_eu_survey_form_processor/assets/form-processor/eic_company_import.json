@@ -2,7 +2,7 @@
     "title": "EIC Company Import",
     "name": "eic_company_import",
     "is_active": "1",
-    "description": "This FormProcessor just creates organisation contacts.\r\n\r\nThe `External Identifier` field of an organisation contact will be used to store the `PIC Number`.\r\n\r\nThat number should uniquely identify a company later on, when attaching cases to the company.\r\n",
+    "description": "This FormProcessor creates or matches beneficiary organisation contacts (sub-type EIC_Organisation) from the dataset, setting the organisation name, website, and PIC Number.\r\n\r\nThe `PIC Number` is stored in the custom field `EIC_Organisation_identifiers.PIC` (not the External Identifier) and uniquely identifies a company later on, when attaching cases to the company.\r\n\r\nThis import runs before the survey is answered, so it does NOT set the survey company data (CEO\/founder gender, sector, TRL\/CRL\/BRL\/FRL) - that data is written by the Accelerator survey import where it first arrives.\r\n",
     "output_handler": "OutputAllActionOutput",
     "output_handler_configuration": [],
     "enable_default_data": "0",
@@ -54,174 +54,21 @@
             "parameter_mapping": [],
             "default_data_parameter_mapping": [],
             "validators": []
-        },
-        {
-            "weight": "4",
-            "include_formatted_params": "0",
-            "title": "Please indicate the CEO / project leader gender",
-            "name": "org_ceo_project_leader_gender",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": [],
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
-        },
-        {
-            "weight": "5",
-            "include_formatted_params": "0",
-            "title": "Please indicate the Founder Gender",
-            "name": "org_founder_gender",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": [],
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
-        },
-        {
-            "weight": "6",
-            "include_formatted_params": "0",
-            "title": "Please indicate the sector you operate in",
-            "name": "org_sector",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": {
-                "trim": "1"
-            },
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
-        },
-        {
-            "weight": "7",
-            "include_formatted_params": "0",
-            "title": "Technology Readiness Level (TRL)",
-            "name": "org_trl",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": {
-                "trim": "1"
-            },
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
-        },
-        {
-            "weight": "8",
-            "include_formatted_params": "0",
-            "title": "Commercial Readiness Level (CRL)",
-            "name": "org_crl",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": {
-                "trim": "1"
-            },
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
-        },
-        {
-            "weight": "9",
-            "include_formatted_params": "0",
-            "title": "Business Readiness Level (BRL)",
-            "name": "org_brl",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": {
-                "trim": "1"
-            },
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
-        },
-        {
-            "weight": "10",
-            "include_formatted_params": "0",
-            "title": "Funding Readiness Level (FRL)",
-            "name": "org_frl",
-            "type": "String",
-            "is_required": "0",
-            "default_value": "",
-            "configuration": {
-                "trim": "1"
-            },
-            "parameter_mapping": [],
-            "default_data_parameter_mapping": [],
-            "validators": []
         }
     ],
     "actions": [
         {
             "pid": "0",
             "conditional_processing_group": "0",
-            "title": "TRL code",
-            "name": "trl_code",
-            "type": "RegexReplaceValue",
+            "title": "Get company using the PIC",
+            "name": "get_company_using_the_pic",
+            "type": "FindContactByCustomField",
             "configuration": {
-                "regex_find": "/^\\s*(\\S+\\s+\\S+).*$/",
-                "regex_replace": "$1",
-                "replace_count": "-1"
+                "contact_type": "",
+                "fail_not_found": "0"
             },
             "mapping": {
-                "input_value": "input.org_trl"
-            },
-            "condition_configuration": "",
-            "delay_configuration": ""
-        },
-        {
-            "pid": "0",
-            "conditional_processing_group": "0",
-            "title": "CRL code",
-            "name": "crl_code",
-            "type": "RegexReplaceValue",
-            "configuration": {
-                "regex_find": "/^\\s*(\\S+\\s+\\S+).*$/",
-                "regex_replace": "$1",
-                "replace_count": "-1"
-            },
-            "mapping": {
-                "input_value": "input.org_crl"
-            },
-            "condition_configuration": "",
-            "delay_configuration": ""
-        },
-        {
-            "pid": "0",
-            "conditional_processing_group": "0",
-            "title": "BRL code",
-            "name": "brl_code",
-            "type": "RegexReplaceValue",
-            "configuration": {
-                "regex_find": "/^\\s*(\\S+\\s+\\S+).*$/",
-                "regex_replace": "$1",
-                "replace_count": "-1"
-            },
-            "mapping": {
-                "input_value": "input.org_brl"
-            },
-            "condition_configuration": "",
-            "delay_configuration": ""
-        },
-        {
-            "pid": "0",
-            "conditional_processing_group": "0",
-            "title": "FRL code",
-            "name": "frl_code",
-            "type": "RegexReplaceValue",
-            "configuration": {
-                "regex_find": "/^\\s*(\\S+\\s+\\S+).*$/",
-                "regex_replace": "$1",
-                "replace_count": "-1"
-            },
-            "mapping": {
-                "input_value": "input.org_frl"
+                "custom_EIC_Organisation_identifiers_PIC": "input.org_pic_number"
             },
             "condition_configuration": "",
             "delay_configuration": ""
@@ -234,7 +81,7 @@
             "type": "XcmGetOrCreate",
             "configuration": {
                 "xcm_profile": "eu_survey_company",
-                "contact_type": "Organization",
+                "contact_type": "EIC_Organisation",
                 "variable_target_1": "",
                 "variable_target_2": ""
             },
@@ -262,16 +109,51 @@
                 "preferred_language": "",
                 "preferred_communication_method": "",
                 "legal_identifier": "",
-                "external_identifier": "input.org_pic_number",
-                "custom_EU_Survey_Company_Data_CEO_or_project_leader_gender": "input.org_ceo_project_leader_gender",
-                "custom_EU_Survey_Company_Data_Founder_Gender": "input.org_founder_gender",
-                "custom_EU_Survey_Company_Data_Sector": "input.org_sector",
-                "custom_EU_Survey_Company_Data_TRL": "action.trl_code.value",
-                "custom_EU_Survey_Company_Data_CRL": "action.crl_code.value",
-                "custom_EU_Survey_Company_Data_BRL": "action.brl_code.value",
-                "custom_EU_Survey_Company_Data_FRL": "action.frl_code.value",
+                "external_identifier": "",
+                "custom_EIC_Awardee_representative_eulogin": "",
+                "custom_EIC_Organisation_identifiers_SMEDId": "",
+                "custom_EIC_Organisation_identifiers_PIC": "input.org_pic_number",
+                "custom_EIC_Organisation_identifiers_Company_Domain_Name": "",
+                "custom_EIC_Awardee_Additionnal_Information_Program": "",
+                "custom_EIC_Awardee_Additionnal_Information_Research_organisation": "",
+                "custom_EIC_Awardee_Additionnal_Information_Large_research_infrastructure": "",
+                "custom_EIC_Awardee_Additionnal_Information_Non_profit_organisation": "",
+                "custom_EIC_Awardee_Additionnal_Information_Public_body": "",
+                "custom_EIC_Awardee_Additionnal_Information_International_organisation": "",
+                "custom_EIC_Awardee_Additionnal_Information_European_interest": "",
+                "custom_EIC_Awardee_Additionnal_Information_Legal_status": "",
+                "custom_EIC_Awardee_Additionnal_Information_SME_vs_mid_cap_status": "",
+                "custom_EIC_Awardee_Additionnal_Information_SME_status_type": "",
+                "custom_EIC_Awardee_Additionnal_Information_higher_or_secondary_education_establishment": "",
+                "custom_EIC_Awardee_Additionnal_Information_Legal_personality": "",
+                "custom_Financial_information_Funds_Vintage_Year": "",
+                "custom_Financial_information_Ticket_Size_Range_": [],
+                "custom_Financial_information_Estimated_Dry_Powder_": "",
+                "custom_Financial_information_Current_Fund_Size_": "",
+                "custom_Investment_Focus_Preferred_Stages": [],
+                "custom_Investment_Focus_Relevant_Verticals": [],
+                "custom_Investment_Focus_Role": [],
+                "custom_Investment_Focus_Geographical_Focus": [],
+                "custom_Activity_related_Onboarded": "",
+                "custom_Activity_related_Trusted_Investor_Network_TIN_": "",
+                "custom_General_Company_Info_Investor_Type": [],
+                "custom_General_Company_Info_Preferred_Stages": [],
+                "custom_General_Company_Info_Relevant_Verticals": [],
+                "custom_General_Company_Info_Geographical_Focus": [],
+                "custom_General_Company_Info_Software_Focus": [],
+                "custom_General_Company_Info_Investment_Lead_Role": "",
+                "custom_General_Company_Info_Co_investments_with_public_sector": "",
+                "custom_General_Company_Info__of_investments_made_in_vertical_in_the_last_2_years": "",
+                "custom_General_Company_Info_Financial_Partner": "",
+                "custom_EU_Survey_Company_Data_CEO_or_project_leader_gender": "",
+                "custom_EU_Survey_Company_Data_Founder_Gender": "",
+                "custom_EU_Survey_Company_Data_Sector": "",
+                "custom_EU_Survey_Company_Data_TRL": [],
+                "custom_EU_Survey_Company_Data_CRL": "",
+                "custom_EU_Survey_Company_Data_BRL": "",
+                "custom_EU_Survey_Company_Data_FRL": "",
                 "contact_type": "",
-                "id": "",
+                "id": "action.get_company_using_the_pic.contact_id",
                 "source": "",
                 "email": "",
                 "phone": "",
@@ -306,5 +188,5 @@
     "validate_validators": [],
     "calculate_actions": [],
     "uploaded_source_file": "",
-    "calculations_configuration_url": ""
+    "calculations_configuration_url": "https:\/\/srm.tst.eic.ec.europa.eu\/civicrm\/admin\/automation\/formprocessor\/calculationconfiguration?action=update&reset=1&id=4"
 }

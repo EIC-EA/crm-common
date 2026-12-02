@@ -82,6 +82,78 @@ function _eic_config_ensure_components(): void {
  */
 function eic_config_civicrm_postInstall(): void {
   _eic_config_set_group_hierarchy();
+  _eic_config_ensure_profile_ufjoins();
+}
+
+/**
+ * Registers the profiles for Contact Summary use (UFJoin), both modules.
+ *
+ * The profiles (UFGroup/UFField) and the contact layouts (ContactLayout) are
+ * shipped as managed entities, but the UFJoin rows that wire a profile into the
+ * Contact Summary cannot be expressed as managed entities (UFJoin is not an
+ * API4/managed-capable entity). Two distinct UFJoin rows are required per
+ * profile, each consumed by a different code path:
+ *
+ *  - module = 'Contact Summary': the Contact Layout editor builds its list of
+ *    available profile blocks from these rows (contactlayout BAO
+ *    getAllBlocks()). Without it the profile.* blocks are never offered.
+ *
+ *  - module = 'Profile': the inline edit/view endpoint
+ *    (CRM_Profile_Form_Edit::preProcess, civicrm/ajax/inline) validates the
+ *    profile is "of type Profile". Without it that endpoint statusBounces and
+ *    the browser gets a 302 to civicrm/contact/view instead of the JSON
+ *    snippet, so the block fails to render inline.
+ *
+ * A profile needs BOTH rows; dropping either breaks one half.
+ *
+ * This runs at postInstall because civix sets the extension's schema_version to
+ * the latest on a fresh install, so the historical upgrade_1015() step does not
+ * run for new installs. upgrade_1015() still covers already-installed
+ * environments that upgrade in place. Both are idempotent.
+ */
+function _eic_config_ensure_profile_ufjoins(): void {
+  // UFGroup.name values referenced as profile.* blocks in the ContactLayout
+  // managed entities (3000/3020).
+  $profiles = [
+    'VentureMatch_EIC_Awardee_information',
+    'Custom_EIC_Awardee_Organisation_information_right',
+    'EIC_VentureMatch_Main_information_Left',
+    'EIC_VentureMatch_Fundraising_Snapshot',
+    'EIC_VentureMatch_Fundraising_Documents',
+  ];
+
+  // Each profile needs a UFJoin for both modules (see docblock).
+  $modules = ['Contact Summary', 'Profile'];
+
+  foreach ($profiles as $name) {
+    $ufGroupId = CRM_Core_DAO::singleValueQuery(
+      'SELECT id FROM civicrm_uf_group WHERE name = %1',
+      [1 => [$name, 'String']]
+    );
+
+    if (empty($ufGroupId)) {
+      \Civi::log()->warning("eic_config: UFGroup '{$name}' not found; skipping Contact Summary UFJoins.");
+      continue;
+    }
+
+    foreach ($modules as $module) {
+      $exists = (bool) CRM_Core_DAO::singleValueQuery(
+        'SELECT id FROM civicrm_uf_join WHERE uf_group_id = %1 AND module = %2',
+        [1 => [$ufGroupId, 'Integer'], 2 => [$module, 'String']]
+      );
+
+      if ($exists) {
+        continue;
+      }
+
+      civicrm_api3('UFJoin', 'create', [
+        'module' => $module,
+        'uf_group_id' => $ufGroupId,
+        'is_active' => 1,
+        'weight' => 1,
+      ]);
+    }
+  }
 }
 
 /**
@@ -137,3 +209,4 @@ function _eic_config_set_group_hierarchy(): void {
     }
   }
 }
+

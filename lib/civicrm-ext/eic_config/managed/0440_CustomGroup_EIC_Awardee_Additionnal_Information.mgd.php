@@ -69,8 +69,9 @@ return [
       'values' => [
         'custom_group_id.name' => 'EIC_Awardee_Additionnal_Information',
         'name' => 'Program',
-        'label' => E::ts('Program'),
-        'html_type' => 'Select',
+        'label' => 'EIC Funding Programme',
+        'data_type:name' => 'Alphanumeric',
+        'html_type:name' => 'Drop-down (select list)',        
         'text_length' => 255,
         'note_columns' => 60,
         'note_rows' => 4,
@@ -558,7 +559,7 @@ return [
     'name' => 'CustomGroup_EIC_Awardee_Additionnal_Information_CustomField_Legal_personality',
     'entity' => 'CustomField',
     'cleanup' => 'unused',
-    'update' => 'unmodified',
+    'update' => 'always',
     'params' => [
       'version' => 4,
       'values' => [
@@ -566,7 +567,7 @@ return [
         'name' => 'Legal_personality',
         'label' => E::ts('Legal personality'),
         'data_type' => 'Boolean',
-        'html_type' => 'Text',
+        'html_type' => 'Toggle',
         'text_length' => 255,
         'note_columns' => 60,
         'note_rows' => 4,
