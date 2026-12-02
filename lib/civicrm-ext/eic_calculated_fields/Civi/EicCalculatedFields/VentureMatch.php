@@ -8,6 +8,7 @@ class VentureMatch {
   private const SCORE_THRESHOLD = 13;
   private const CASE_TYPE_SERVICE_REQUEST_EIC_VENTUREMATCH = 16;
   private const CASE_STATUS_Investors_Outreach = 12;
+  private const ACTIVITY_CASE_STATUS_CHANGE = 16;
 
   /**
    * @param int $contactId
@@ -15,14 +16,19 @@ class VentureMatch {
    *
    * @return void
    *
-   * Set the case status to "Investors Outreach" if the score is above the threshold.
+   * Set the case status to "Investors Outreach" if the score is above the threshold or if this is a fast track.
    */
   public static function updateCaseStatus(int $contactId, ?int $score): void {
-    if ($score === NULL) {
-      return;
+    $statusChangeReason = '';
+
+    if (self::isScoreAboveThreshold($score)) {
+      $statusChangeReason = 'Readiness score > ' . self::SCORE_THRESHOLD;
+    }
+    elseif (self::isFastTrack($contactId)) {
+      $statusChangeReason = 'Fast track';
     }
 
-    if ($score <= self::SCORE_THRESHOLD) {
+    if (empty($statusChangeReason)) {
       return;
     }
 
@@ -50,7 +56,41 @@ class VentureMatch {
         ->addValue('status_id', self::CASE_STATUS_Investors_Outreach)
         ->addWhere('id', '=', $caseContact['case_id'])
         ->execute();
+
+      // create an activity
+      \Civi\Api4\Activity::create(FALSE)
+        ->addValue('subject', 'Automatic status update: ' . $statusChangeReason)
+        ->addValue('activity_type_id', self::ACTIVITY_CASE_STATUS_CHANGE)
+        ->addValue('source_contact_id', $contactId)
+        ->addValue('target_contact_id', $contactId)
+        ->addValue('case_id', $caseContact['case_id'])
+        ->execute();
     }
+  }
+
+  private static function isScoreAboveThreshold(?int $score): bool {
+    if ($score === NULL) {
+      return FALSE;
+    }
+
+    if ($score > self::SCORE_THRESHOLD) {
+      return TRUE;
+    }
+
+    return FALSE;
+  }
+
+  private static function isFastTrack(int $contactId): bool {
+    $contact = \Civi\Api4\Contact::get(FALSE)
+      ->addSelect('VentureMatch_Fields.Capacity:name')
+      ->addWhere('id', '=', $contactId)
+      ->execute()
+      ->first();
+    if ($contact && $contact['VentureMatch_Fields.Capacity:name'] == 'Fast_Track') {
+      return TRUE;
+    }
+
+    return FALSE;
   }
 }
 

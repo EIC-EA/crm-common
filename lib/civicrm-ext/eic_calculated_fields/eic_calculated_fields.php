@@ -7,6 +7,7 @@ require_once 'eic_calculated_fields.civix.php';
 // phpcs:enable
 
 use Civi\EicCalculatedFields\ReadinessScore;
+use Civi\EicCalculatedFields\VentureMatch;
 use CRM_EicCalculatedFields_ExtensionUtil as E;
 
 /**
@@ -77,7 +78,7 @@ function eic_calculated_fields_civicrm_custom($op, $groupID, $entityID, &$params
   $running = TRUE;
   try {
     $score = ReadinessScore::recalculateForContact((int) $entityID);
-    VentureMatch::updateCaseSatus($entityID, $score);
+    VentureMatch::updateCaseStatus($entityID, $score);
   }
   catch (\Throwable $e) {
     \Civi::log()->error('eic_calculated_fields: readiness score recalculation failed for contact {cid}: {msg}', [
